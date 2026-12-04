@@ -1,0 +1,35 @@
+name: Sync -XREF Issues to Project
+
+on:
+  schedule:
+    # Runs every 15 minutes
+    - cron: '*/15 * * * *'
+  # Allows you to run it manually anytime from the Actions tab
+  workflow_dispatch:
+
+jobs:
+  sync-issues:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.ADD_TO_PROJECT_PAT_EG }}
+      ORG_NAME: Ecosystem-Indicators-Workflows
+      PROJECT_NUMBER: 13
+
+    steps:
+      - name: Find -XREF repos and add open issues to project
+        run: |
+          # 1. Get all non-archived repos in the org ending with -XREF
+          REPOS=$(gh repo list "$ORG_NAME" --limit 200 --no-archived --json name --jq '.[] | select(.name | endswith("-XREF")) | .name')
+
+          # 2. Loop through each matching repo and add open issues to the project
+          for REPO in $REPOS; do
+            echo "Checking $ORG_NAME/$REPO..."
+            
+            # Fetch open issue URLs (excludes pull requests)
+            ISSUE_URLS=$(gh issue list --repo "$ORG_NAME/$REPO" --state open --limit 100 --json url --jq '.[].url')
+            
+            for URL in $ISSUE_URLS; do
+              echo "Adding $URL to Project #$PROJECT_NUMBER"
+              gh project item-add "$PROJECT_NUMBER" --owner "$ORG_NAME" --url "$URL"
+            done
+          done
