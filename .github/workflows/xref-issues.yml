@@ -18,6 +18,15 @@ jobs:
     steps:
       - name: Find -XREF repos and add open issues to project
         run: |
+          gh api graphql \
+            -f query='query($login: String!) { organization(login: $login) { id login } }' \
+            -F login="$ORG_NAME"
+
+          gh api graphql \
+            -f query='query($login: String!, $number: Int!) { organization(login: $login) { projectV2(number: $number) { id title } } }' \
+            -F login="$ORG_NAME" \
+            -F number="$PROJECT_NUMBER"
+          
           # 1. Get all non-archived repos in the org ending with -XREF
           REPOS=$(gh repo list "$ORG_NAME" --limit 200 --no-archived --json name --jq '.[] | select(.name | endswith("-XREF")) | .name')
 
